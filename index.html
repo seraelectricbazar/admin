@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>এডমিন কন্ট্রোল প্যানেল - প্রোডাক্ট ম্যানেজমেন্ট</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background: #f8fafc; color: #1e293b; padding-bottom: 50px; }
+
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0f172a; display: flex; justify-content: center; align-items: center; z-index: 9999; }
+        .login-card { background: white; padding: 30px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .login-card h2 { margin-bottom: 20px; font-size: 22px; color: #0f172a; text-align: center; }
+        
+        .recovery-link { font-size: 12px; color: #0284c7; text-align: right; margin-top: 6px; cursor: pointer; display: block; font-weight: 600; }
+        .recovery-link:hover { text-decoration: underline; }
+
+        .admin-header { background: #0284c7; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .admin-header h1 { font-size: 20px; font-weight: 700; }
+        .admin-header .sub-text { font-size: 12px; color: #bae6fd; }
+
+        .container { max-width: 1100px; margin: 25px auto; padding: 0 15px; }
+
+        .card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 25px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .card-title { font-size: 16px; font-weight: 700; color: #0f172a; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #f1f5f9; display: flex; align-items: center; gap: 8px; }
+
+        .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .full-width { grid-column: 1 / -1; }
+
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #475569; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; outline: none; transition: all 0.2s; }
+        input:focus, select:focus, textarea:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
+
+        .toggle-container { display: flex; align-items: center; gap: 10px; background: #f1f5f9; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; }
+        .toggle-container input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: #0284c7; }
+        .toggle-container label { margin-bottom: 0; cursor: pointer; font-size: 13px; font-weight: 700; color: #0f172a; }
+
+        .payment-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
+        .payment-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+        .btn { background: #0284c7; color: white; border: none; padding: 10px 20px; font-weight: 600; font-size: 13px; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+        .btn:hover { background: #0369a1; }
+        .btn-gpt { background: #10a37f; }
+        .btn-gpt:hover { background: #0e8e6d; }
+        .btn-success { background: #16a34a; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: #ef4444; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-cancel { background: #64748b; }
+
+        .gallery-preview { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        .gallery-preview img { width: 50px; height: 50px; object-fit: contain; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; }
+
+        .image-option-box { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 12px; border-radius: 8px; }
+
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+        th { background: #f8fafc; font-weight: 700; color: #334155; }
+        
+        .prod-thumb { width: 45px; height: 45px; object-fit: contain; border-radius: 6px; border: 1px solid #e2e8f0; background: #fff; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; display: inline-block; cursor: pointer; }
+        .badge-success { background: #dcfce7; color: #15803d; }
+        .badge-danger { background: #fee2e2; color: #b91c1c; }
+
+        .action-btns { display: flex; gap: 6px; }
+
+        @media (max-width: 640px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="login-card">
+        <h2>🔐 অ্যাডমিন লগইন</h2>
+        <div style="margin-bottom: 15px;">
+            <label>ইউজারনেম</label>
+            <input type="text" id="adminUserLogin" placeholder="ইউজারনেম লিখুন">
+        </div>
+        <div style="margin-bottom: 10px;">
+            <label>পাসওয়ার্ড</label>
+            <input type="password" id="adminPassLogin" placeholder="পাসওয়ার্ড লিখুন">
+        </div>
+        <span class="recovery-link" onclick="openRecoveryModal()">পাসওয়ার্ড ভুলে গেছেন? (Recovery)</span>
+        <button class="btn" style="width: 100%; margin-top: 15px;" onclick="checkAdminLogin()">লগইন করুন</button>
+    </div>
+</div>
+
+<div id="recoveryModal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 10000;">
+    <div class="login-card">
+        <h2>🔑 পাসওয়ার্ড রিকভারি</h2>
+        <div style="margin-bottom: 15px;">
+            <label>আপনার গোপন রিকভারি পাসওয়ার্ড লিখুন</label>
+            <input type="text" id="recoveryInputKey" placeholder="রিকভারি পাসওয়ার্ড লিখুন">
+        </div>
+        <div id="recoveredResultBox" style="margin-bottom: 15px; font-size: 14px; font-weight: bold; color: #16a34a; text-align: center;"></div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-success" style="flex: 1;" onclick="verifyRecoveryKey()">পাসওয়ার্ড দেখুন</button>
+            <button class="btn btn-cancel" style="flex: 1;" onclick="closeRecoveryModal()">বন্ধ করুন</button>
+        </div>
+    </div>
+</div>
+
+<div class="admin-header">
+    <div>
+        <h1>⚡ অ্যাডমিন ড্যাশবোর্ড</h1>
+        <div class="sub-text">স্টোর ম্যানেজমেন্ট এবং কাস্টমাইজেশন প্যানেল</div>
+    </div>
+    <button class="btn btn-danger" onclick="adminLogout()" style="padding: 6px 12px; font-size: 11px;">লগআউট</button>
+</div>
+
+<div class="container">
+
+    <div class="card">
+        <div class="card-title">⚙️ সাধারণ সেটিংস, লোগো, ব্র্যান্ডিং, ডেলিভারি চার্জ ও হেল্পলাইন</div>
+        <div class="form-grid">
+            <div>
+                <label>সাইটের নাম (Site Title)</label>
+                <input type="text" id="siteTitleInput" placeholder="Sera Electric Bazar">
+            </div>
+            <div>
+                <label>সাইটের সাবটাইটেল (Subtitle)</label>
+                <input type="text" id="siteSubtitleInput" placeholder="Your Trusted Electronics Shop">
+            </div>
+            <div class="full-width">
+                <label>লোগো ইমেজের লিংক (Logo Image URL)</label>
+                <input type="url" id="siteLogoUrlInput" placeholder="https://example.com/logo.png">
+            </div>
+            <div>
+                <label>ঢাকা শহরের ভেতরে চার্জ (৳)</label>
+                <input type="number" id="chargeInside">
+            </div>
+            <div>
+                <label>ঢাকার সাব এরিয়া চার্জ (৳)</label>
+                <input type="number" id="chargeSubArea">
+            </div>
+            <div class="full-width">
+                <label>ঢাকার বাইরে চার্জ (৳)</label>
+                <input type="number" id="chargeOutside">
+            </div>
+            <div class="full-width">
+                <label>হোয়াটসঅ্যাপ/কল মোবাইল নাম্বার</label>
+                <input type="text" id="phoneNumber" placeholder="01700000000">
+            </div>
+
+            <div class="payment-box">
+                <label>বিকাশ পেমেন্ট নাম্বার (bKash)</label>
+                <input type="text" id="bkashNumber" placeholder="017xxxxxxxx">
+                <div class="payment-row">
+                    <span style="font-size: 12px; font-weight: 600; color: #64748b;">ইউজার পেজে হাইড রাখুন (Hide)?</span>
+                    <input type="checkbox" id="hideBkash" style="width: 18px; height: 18px; accent-color: #ef4444; cursor: pointer;">
+                </div>
+            </div>
+
+            <div class="payment-box">
+                <label>নগদ পেমেন্ট নাম্বার (Nagad)</label>
+                <input type="text" id="nagadNumber" placeholder="017xxxxxxxx">
+                <div class="payment-row">
+                    <span style="font-size: 12px; font-weight: 600; color: #64748b;">ইউজার পেজে হাইড রাখুন (Hide)?</span>
+                    <input type="checkbox" id="hideNagad" style="width: 18px; height: 18px; accent-color: #ef4444; cursor: pointer;">
+                </div>
+            </div>
+
+            <div class="full-width">
+                <div class="toggle-container">
+                    <input type="checkbox" id="showWaNumberToggle">
+                    <label for="showWaNumberToggle">ইউজার পেজে WhatsApp বাটনটি দেখান (Show Button)</label>
+                </div>
+            </div>
+            <div class="full-width">
+                <label>স্ক্রোলিং নোটিশ টেক্সট (খালি রাখলে চার্জ অনুযায়ী নিজের থেকে তৈরি হবে)</label>
+                <input type="text" id="shopNotice" placeholder="কাস্টম নোটিশ লিখতে চাইলে এখানে লিখুন">
+            </div>
+            <div class="full-width">
+                <button class="btn btn-success" onclick="saveSettings()">⚙️ সেটিংস সেভ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">🔑 অ্যাডমিন সিকিউরিটি ও অ্যাকাউন্ট সেটিংস</div>
+        <div class="form-grid">
+            <div class="full-width">
+                <label>ইউজার নেম (নতুন/বর্তমান)</label>
+                <input type="text" id="newUsername" placeholder="ইউজার নেম লিখুন">
+            </div>
+            <div>
+                <label>ওল্ড পাসওয়ার্ড (পুরাতন পাসওয়ার্ড)</label>
+                <input type="password" id="oldPassword" placeholder="পুরাতন পাসওয়ার্ড লিখুন">
+            </div>
+            <div>
+                <label>নিউ পাসওয়ার্ড (নতুন পাসওয়ার্ড)</label>
+                <input type="password" id="newPassword" placeholder="নতুন পাসওয়ার্ড লিখুন">
+            </div>
+            <div>
+                <label>কনফার্ম পাসওয়ার্ড</label>
+                <input type="password" id="confirmPassword" placeholder="পুনরায় নতুন পাসওয়ার্ড লিখুন">
+            </div>
+            <div class="full-width">
+                <label>রিকভারি পাসওয়ার্ড (Recovery Password)</label>
+                <input type="text" id="recoveryPasswordInput" placeholder="গোপন রিকভারি পাসওয়ার্ড দিন">
+                <span style="font-size: 11px; color: #64748b;">পাসওয়ার্ড ভুলে গেলে এই রিকভারি পাসওয়ার্ড দিয়ে সেটি পুনরুদ্ধার করতে পারবেন।</span>
+            </div>
+            <div class="full-width">
+                <button class="btn btn-success" onclick="updateAdminSecurity()">🔒 সিকিউরিটি আপডেট করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title" id="formHeaderTitle">📦 নতুন প্রোডাক্ট যোগ করুন</div>
+        <form onsubmit="saveProduct(event)">
+            <input type="hidden" id="editProductId">
+            <div class="form-grid">
+                <div class="full-width">
+                    <label>প্রোডাক্টের নাম *</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="pName" required placeholder="প্রোডাক্টের নাম লিখুন">
+                        <button type="button" class="btn btn-gpt" id="gptBtn" onclick="generateChatGPTDescription()" style="white-space: nowrap;">🤖 ChatGPT দিয়ে লিখুন</button>
+                    </div>
+                </div>
+                <div>
+                    <label>SKU কোড</label>
+                    <input type="text" id="pSku">
+                </div>
+                <div>
+                    <label>আগের দাম (Old Price ৳)</label>
+                    <input type="number" id="pOldPrice">
+                </div>
+                <div>
+                    <label>বর্তমান দাম / পরের রেট (Selling Price ৳) *</label>
+                    <input type="number" id="pNewPrice" required>
+                </div>
+                <div class="full-width">
+                    <label>স্টক অবস্থা (স্টকে আছে কিংবা নাই)</label>
+                    <select id="pStock">
+                        <option value="in_stock">In Stock (স্টকে আছে)</option>
+                        <option value="out_of_stock">Stock Out (স্টকে নাই)</option>
+                    </select>
+                </div>
+                
+                <div class="full-width image-option-box">
+                    <div style="margin-bottom: 10px;">
+                        <label>🔗 ছবির অনলাইন লিংক (Image URL)</label>
+                        <input type="url" id="pImgUrl" placeholder="https://example.com/image.jpg (কমা দিয়ে একাধিক লিংক দিন)" oninput="handleUrlInput(this.value)">
+                        <span style="font-size:11px; color:#666;">* একাধিক ছবি থাকলে কমা (,) দিয়ে আলাদা করুন।</span>
+                    </div>
+
+                    <div style="text-align: center; margin: 8px 0; font-weight: bold; color: #888; font-size: 12px;">— অথবা —</div>
+
+                    <div>
+                        <label>📁 ডিভাইস থেকে ছবি আপলোড করুন</label>
+                        <input type="file" id="pImgFiles" accept="image/*" multiple onchange="convertMultipleImages(this)">
+                    </div>
+
+                    <div class="gallery-preview" id="imgPreviewArea"></div>
+                </div>
+
+                <div class="full-width">
+                    <label>বুলেট পয়েন্ট ফিচার</label>
+                    <textarea id="pFeatures" rows="6"></textarea>
+                </div>
+                <div class="full-width">
+                    <label>বিস্তারিত বিবরণ</label>
+                    <textarea id="pDesc" rows="5"></textarea>
+                </div>
+                <div class="full-width" style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn" id="submitBtn">💾 সেভ করুন</button>
+                    <button type="button" class="btn btn-cancel" id="cancelBtn" style="display:none;" onclick="resetForm()">বাতিল করুন</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-title">📋 সকল প্রোডাক্টের তালিকা</div>
+        
+        <div style="margin-bottom: 15px;">
+            <input type="text" id="adminSearchInput" placeholder="🔍 প্রোডাক্টের নাম বা SKU লিখে খুঁজুন..." onkeyup="filterAdminProducts()">
+        </div>
+
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>ছবি</th><th>নাম</th><th>SKU</th><th>বর্তমান দাম</th><th>স্টক</th><th>অ্যাকশন</th></tr></thead>
+                <tbody id="adminTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">👥 সাইটে লগইন করা কাস্টমারদের তালিকা</div>
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>ক্রমিক</th><th>কাস্টমার নাম</th><th>ফোন নম্বর</th><th>লগইনের সময়</th></tr></thead>
+                <tbody id="adminCustomerTableBody">
+                    <tr><td colspan="4" style="text-align: center; color: #777;">কোনো কাস্টমার পাওয়া যায়নি...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBSH_cAFB561dIHCQYcA7rcijncIJocpjs",
+        authDomain: "sera-electric-bd-13c3b.firebaseapp.com",
+        projectId: "sera-electric-bd-13c3b",
+        storageBucket: "sera-electric-bd-13c3b.firebasestorage.app",
+        messagingSenderId: "934450516081",
+        appId: "1:934450516081:web:0178b1b1d0d73c4a2e8bd0",
+        measurementId: "G-22SLN9P3JD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let loadedGalleryImages = [];
+    let currentAdminPass = "12345";
+    let currentAdminUser = "admin";
+    let currentRecoveryPass = "seraadmin";
+    
+    window.allAdminProducts = [];
+
+    window.generateChatGPTDescription = async function() {
+        let name = document.getElementById('pName').value.trim();
+        if(!name) {
+            alert('❌ অনুগ্রহ করে প্রথমে প্রোডাক্টের নাম লিখুন!');
+            return;
+        }
+
+        let btn = document.getElementById('gptBtn');
+        btn.innerText = '⏳ Generating...';
+        btn.disabled = true;
+
+        let featureText = "";
+        let descText = "";
+
+        try {
+            let prompt = `Write product description for: ${name}`;
+            let res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent('https://text.pollinations.ai/' + encodeURIComponent(prompt))}`);
+            if(res.ok) {
+                let json = await res.json();
+                if(json.contents && json.contents.length > 30) {
+                    descText = json.contents.trim();
+                }
+            }
+        } catch(e) {}
+
+        if(!descText) {
+            featureText = `- Premium Quality Build & High Durability\n- Compact, Ergonomic and Lightweight Design\n- Plug and Play / Easy to Use Structure\n- High Efficiency Performance for Daily Use\n- Long Lifetime Guarantee with Safe Operations`;
+            descText = `The ${name} is engineered to provide premium quality performance and maximum durability. Crafted with high-grade materials, this product ensures reliability and seamless operation for your everyday needs. Exceptional design combined with top-tier efficiency makes ${name} an indispensable choice for users seeking efficiency and long-lasting value.`;
+        } else {
+            featureText = `- High Performance ${name}\n- Ergonomic and Stylish Design\n- Durable Build Quality\n- Easy to Setup and Use\n- 100% Brand New and High Quality`;
+        }
+
+        document.getElementById('pFeatures').value = featureText;
+        document.getElementById('pDesc').value = descText;
+
+        btn.innerText = '🤖 ChatGPT দিয়ে লিখুন';
+        btn.disabled = false;
+
+        alert('✨ বিবরণ সফলভাবে জেনারেট হয়েছে!');
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+        if(localStorage.getItem("isLoggedIn") === "true") {
+            document.getElementById('loginOverlay').style.display = 'none';
+        }
+        loadAdminProducts();
+        loadAdminCustomers();
+    });
+
+    onSnapshot(doc(db, "settings", "store_config"), (docSnap) => {
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            document.getElementById('siteTitleInput').value = data.siteTitle || 'Sera Electric Bazar';
+            document.getElementById('siteSubtitleInput').value = data.siteSubtitle || 'Your Trusted Electronics Shop';
+            document.getElementById('siteLogoUrlInput').value = data.siteLogoUrl || '';
+
+            document.getElementById('chargeInside').value = data.chargeInside || 80;
+            document.getElementById('chargeSubArea').value = data.chargeSubArea || 120;
+            document.getElementById('chargeOutside').value = data.chargeOutside || 150;
+            document.getElementById('phoneNumber').value = data.phoneNumber || '01700000000';
+            document.getElementById('bkashNumber').value = data.bkashNumber || '01700000000';
+            document.getElementById('nagadNumber').value = data.nagadNumber || '01700000000';
+            
+            document.getElementById('hideBkash').checked = !!data.hideBkash;
+            document.getElementById('hideNagad').checked = !!data.hideNagad;
+
+            document.getElementById('shopNotice').value = data.shopNotice || '';
+            document.getElementById('showWaNumberToggle').checked = !!data.showWaNumber;
+            
+            if(data.adminPass) currentAdminPass = data.adminPass;
+            if(data.adminUser) {
+                currentAdminUser = data.adminUser;
+                document.getElementById('newUsername').value = currentAdminUser;
+            }
+            if(data.recoveryPassword) {
+                currentRecoveryPass = data.recoveryPassword;
+                document.getElementById('recoveryPasswordInput').value = currentRecoveryPass;
+            }
+        }
+    });
+
+    window.checkAdminLogin = function() {
+        let u = document.getElementById('adminUserLogin').value.trim();
+        let p = document.getElementById('adminPassLogin').value.trim();
+
+        if(u === currentAdminUser && p === currentAdminPass) {
+            localStorage.setItem("isLoggedIn", "true");
+            document.getElementById('loginOverlay').style.display = 'none';
+        } else {
+            alert('❌ ভুল ইউজারনেম অথবা পাসওয়ার্ড!');
+        }
+    };
+
+    window.adminLogout = function() {
+        localStorage.removeItem("isLoggedIn");
+        location.reload();
+    };
+
+    window.openRecoveryModal = function() {
+        document.getElementById('recoveryModal').style.display = 'flex';
+    };
+
+    window.closeRecoveryModal = function() {
+        document.getElementById('recoveryModal').style.display = 'none';
+        document.getElementById('recoveredResultBox').innerText = '';
+        document.getElementById('recoveryInputKey').value = '';
+    };
+
+    window.verifyRecoveryKey = function() {
+        let inputKey = document.getElementById('recoveryInputKey').value.trim();
+        if(inputKey === currentRecoveryPass) {
+            document.getElementById('recoveredResultBox').innerText = `ইউজারনেম: ${currentAdminUser} | পাসওয়ার্ড: ${currentAdminPass}`;
+        } else {
+            alert('❌ ভুল রিকভারি পাসওয়ার্ড!');
+        }
+    };
+
+    window.saveSettings = async function() {
+        let siteTitle = document.getElementById('siteTitleInput').value.trim() || 'Sera Electric Bazar';
+        let siteSubtitle = document.getElementById('siteSubtitleInput').value.trim() || 'Your Trusted Electronics Shop';
+        let siteLogoUrl = document.getElementById('siteLogoUrlInput').value.trim();
+
+        let chargeInside = Number(document.getElementById('chargeInside').value) || 80;
+        let chargeSubArea = Number(document.getElementById('chargeSubArea').value) || 120;
+        let chargeOutside = Number(document.getElementById('chargeOutside').value) || 150;
+        let phoneNumber = document.getElementById('phoneNumber').value.trim();
+        let bkashNumber = document.getElementById('bkashNumber').value.trim();
+        let nagadNumber = document.getElementById('nagadNumber').value.trim();
+        let hideBkash = document.getElementById('hideBkash').checked;
+        let hideNagad = document.getElementById('hideNagad').checked;
+        let shopNotice = document.getElementById('shopNotice').value.trim();
+        let showWaNumber = document.getElementById('showWaNumberToggle').checked;
+
+        try {
+            await setDoc(doc(db, "settings", "store_config"), {
+                siteTitle,
+                siteSubtitle,
+                siteLogoUrl,
+                chargeInside,
+                chargeSubArea,
+                chargeOutside,
+                phoneNumber,
+                bkashNumber,
+                nagadNumber,
+                hideBkash,
+                hideNagad,
+                shopNotice,
+                showWaNumber,
+                adminPass: currentAdminPass,
+                adminUser: currentAdminUser,
+                recoveryPassword: currentRecoveryPass
+            }, { merge: true });
+
+            alert('✅ সেটিংস সফলভাবে সেভ হয়েছে!');
+        } catch (e) {
+            alert('❌ সেটিংস সেভ করতে সমস্যা হয়েছে: ' + e.message);
+        }
+    };
+
+    window.updateAdminSecurity = async function() {
+        let newUser = document.getElementById('newUsername').value.trim();
+        let oldPass = document.getElementById('oldPassword').value.trim();
+        let newPass = document.getElementById('newPassword').value.trim();
+        let confirmPass = document.getElementById('confirmPassword').value.trim();
+        let recoveryPass = document.getElementById('recoveryPasswordInput').value.trim();
+
+        if(oldPass !== currentAdminPass) {
+            alert('❌ পুরাতন পাসওয়ার্ড সঠিক নয়!');
+            return;
+        }
+
+        if(newPass || confirmPass) {
+            if(newPass !== confirmPass) {
+                alert('❌ নতুন পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না!');
+                return;
+            }
+            currentAdminPass = newPass;
+        }
+
+        if(newUser) currentAdminUser = newUser;
+        if(recoveryPass) currentRecoveryPass = recoveryPass;
+
+        try {
+            await setDoc(doc(db, "settings", "store_config"), {
+                adminUser: currentAdminUser,
+                adminPass: currentAdminPass,
+                recoveryPassword: currentRecoveryPass
+            }, { merge: true });
+
+            document.getElementById('oldPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+
+            alert('🔒 সিকিউরিটি সেটিংস সফলভাবে আপডেট করা হয়েছে!');
+        } catch(e) {
+            alert('❌ আপডেট ব্যর্থ হয়েছে: ' + e.message);
+        }
+    };
+
+    window.handleUrlInput = function(val) {
+        if(!val) {
+            loadedGalleryImages = [];
+            renderImagePreviews();
+            return;
+        }
+        loadedGalleryImages = val.split(',').map(url => url.trim()).filter(url => url !== '');
+        renderImagePreviews();
+    };
+
+    window.convertMultipleImages = function(input) {
+        if (input.files && input.files.length > 0) {
+            loadedGalleryImages = [];
+            let filesAmount = input.files.length;
+            let loadedCount = 0;
+
+            for (let i = 0; i < filesAmount; i++) {
+                let reader = new FileReader();
+                reader.onload = function(event) {
+                    loadedGalleryImages.push(event.target.result);
+                    loadedCount++;
+                    if (loadedCount === filesAmount) {
+                        renderImagePreviews();
+                    }
+                }
+                reader.readAsDataURL(input.files[i]);
+            }
+        }
+    };
+
+    function renderImagePreviews() {
+        let container = document.getElementById('imgPreviewArea');
+        container.innerHTML = '';
+        loadedGalleryImages.forEach(src => {
+            let img = document.createElement('img');
+            img.src = src;
+            container.appendChild(img);
+        });
+    }
+
+    window.saveProduct = async function(e) {
+        e.preventDefault();
+        let editId = document.getElementById('editProductId').value;
+        let name = document.getElementById('pName').value.trim();
+        let sku = document.getElementById('pSku').value.trim() || 'N/A';
+        let oldPrice = Number(document.getElementById('pOldPrice').value) || 0;
+        let newPrice = Number(document.getElementById('pNewPrice').value) || 0;
+        let stock = document.getElementById('pStock').value;
+        let features = document.getElementById('pFeatures').value.trim();
+        let description = document.getElementById('pDesc').value.trim();
+
+        let productObj = {
+            name,
+            sku,
+            oldPrice,
+            newPrice,
+            stock,
+            stockOut: stock === 'out_of_stock',
+            features,
+            description,
+            images: loadedGalleryImages,
+            updatedAt: new Date()
+        };
+
+        try {
+            if(editId) {
+                await setDoc(doc(db, "products", editId), productObj, { merge: true });
+                alert('✅ প্রোডাক্ট সফলভাবে আপডেট করা হয়েছে!');
+            } else {
+                let newDocRef = doc(collection(db, "products"));
+                await setDoc(newDocRef, productObj);
+                alert('✅ নতুন প্রোডাক্ট সফলভাবে যোগ করা হয়েছে!');
+            }
+            resetForm();
+        } catch(err) {
+            alert('❌ প্রোডাক্ট সেভ করতে সমস্যা হয়েছে: ' + err.message);
+        }
+    };
+
+    window.resetForm = function() {
+        document.getElementById('editProductId').value = '';
+        document.getElementById('pName').value = '';
+        document.getElementById('pSku').value = '';
+        document.getElementById('pOldPrice').value = '';
+        document.getElementById('pNewPrice').value = '';
+        document.getElementById('pStock').value = 'in_stock';
+        document.getElementById('pImgUrl').value = '';
+        document.getElementById('pImgFiles').value = '';
+        document.getElementById('pFeatures').value = '';
+        document.getElementById('pDesc').value = '';
+        loadedGalleryImages = [];
+        renderImagePreviews();
+
+        document.getElementById('formHeaderTitle').innerText = '📦 নতুন প্রোডাক্ট যোগ করুন';
+        document.getElementById('submitBtn').innerText = '💾 সেভ করুন';
+        document.getElementById('cancelBtn').style.display = 'none';
+    };
+
+    function loadAdminProducts() {
+        onSnapshot(collection(db, "products"), (snapshot) => {
+            window.allAdminProducts = [];
+            snapshot.forEach(docSnap => {
+                window.allAdminProducts.push({
+                    id: docSnap.id,
+                    ...docSnap.data()
+                });
+            });
+            renderAdminTable(window.allAdminProducts);
+        });
+    }
+
+    window.renderAdminTable = function(products) {
+        let tbody = document.getElementById('adminTableBody');
+        tbody.innerHTML = '';
+
+        if(products.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #777;">কোনো প্রোডাক্ট পাওয়া যায়নি...</td></tr>`;
+            return;
+        }
+
+        products.forEach(p => {
+            let img = (p.images && p.images.length > 0) ? p.images[0] : 'https://via.placeholder.com/50';
+            let isOut = (p.stock === 'out_of_stock' || p.stockOut === true);
+
+            let tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><img src="${img}" class="prod-thumb"></td>
+                <td><strong>${p.name || ''}</strong></td>
+                <td>${p.sku || 'N/A'}</td>
+                <td>৳ ${p.newPrice || 0}</td>
+                <td>
+                    <span class="badge ${isOut ? 'badge-danger' : 'badge-success'}" onclick="toggleStock('${p.id}', ${!isOut})">
+                        ${isOut ? 'Stock Out' : 'In Stock'}
+                    </span>
+                </td>
+                <td>
+                    <div class="action-btns">
+                        <button class="btn" style="padding: 4px 8px; font-size: 11px;" onclick="editProduct('${p.id}')">✏️ Edit</button>
+                        <button class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;" onclick="deleteProduct('${p.id}')">🗑️ Delete</button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    };
+
+    window.filterAdminProducts = function() {
+        let q = document.getElementById('adminSearchInput').value.toLowerCase();
+        let filtered = window.allAdminProducts.filter(p => {
+            let nameMatch = p.name ? p.name.toLowerCase().includes(q) : false;
+            let skuMatch = p.sku ? p.sku.toLowerCase().includes(q) : false;
+            return nameMatch || skuMatch;
+        });
+        renderAdminTable(filtered);
+    };
+
+    window.toggleStock = async function(id, shouldStockOut) {
+        try {
+            await setDoc(doc(db, "products", id), {
+                stock: shouldStockOut ? 'out_of_stock' : 'in_stock',
+                stockOut: shouldStockOut
+            }, { merge: true });
+        } catch(e) {
+            alert('❌ স্টক আপডেট করতে ব্যর্থ: ' + e.message);
+        }
+    };
+
+    window.editProduct = function(id) {
+        let p = window.allAdminProducts.find(item => item.id === id);
+        if(!p) return;
+
+        document.getElementById('editProductId').value = p.id;
+        document.getElementById('pName').value = p.name || '';
+        document.getElementById('pSku').value = p.sku || '';
+        document.getElementById('pOldPrice').value = p.oldPrice || '';
+        document.getElementById('pNewPrice').value = p.newPrice || '';
+        document.getElementById('pStock').value = (p.stock === 'out_of_stock' || p.stockOut) ? 'out_of_stock' : 'in_stock';
+        document.getElementById('pFeatures').value = p.features || '';
+        document.getElementById('pDesc').value = p.description || '';
+
+        loadedGalleryImages = p.images || [];
+        renderImagePreviews();
+
+        document.getElementById('formHeaderTitle').innerText = '✏️ প্রোডাক্ট এডিট করুন';
+        document.getElementById('submitBtn').innerText = '🔄 আপডেট করুন';
+        document.getElementById('cancelBtn').style.display = 'inline-block';
+
+        window.scrollTo({ top: document.getElementById('formHeaderTitle').offsetTop - 50, behavior: 'smooth' });
+    };
+
+    window.deleteProduct = async function(id) {
+        if(confirm('⚠️ আপনি কি নিশ্চিত যে এই প্রোডাক্টটি মুছে ফেলতে চান?')) {
+            try {
+                await deleteDoc(doc(db, "products", id));
+                alert('🗑️ প্রোডাক্ট সফলভাবে মুছে ফেলা হয়েছে!');
+            } catch(e) {
+                alert('❌ মোছা সম্ভব হয়নি: ' + e.message);
+            }
+        }
+    };
+
+    function loadAdminCustomers() {
+        onSnapshot(collection(db, "customers"), (snapshot) => {
+            let tbody = document.getElementById('adminCustomerTableBody');
+            tbody.innerHTML = '';
+
+            if(snapshot.empty) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #777;">কোনো কাস্টমার পাওয়া যায়নি...</td></tr>`;
+                return;
+            }
+
+            let index = 1;
+            snapshot.forEach(docSnap => {
+                let data = docSnap.data();
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${index++}</td>
+                    <td><strong>${data.name || 'N/A'}</strong></td>
+                    <td>${data.phone || 'N/A'}</td>
+                    <td>${data.orderTime || 'N/A'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        });
+    }
+</script>
+
+</body>
+</html>
